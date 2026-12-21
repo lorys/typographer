@@ -13,9 +13,11 @@ export async function generateImage(apiKey: string, prompt: string): Promise<Gen
     model: env.openaiImageModel(),
     prompt,
     size: "1536x1024",
+    output_format: "webp",
+    output_compression: 80,
     n: 1,
   });
   const base64 = response.data?.[0]?.b64_json;
   if (!base64) throw new Error("Image generation returned no image data.");
-  return { base64, mimeType: "image/png" };
+  return { base64, mimeType: "image/webp" };
 }
