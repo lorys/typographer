@@ -49,9 +49,9 @@ export async function cancelScheduledArticle(id: string): Promise<boolean> {
 /** Repairs state left behind by a crash or restart. */
 export async function recoverInterruptedArticles(): Promise<void> {
   await articlesCollection().updateMany({ status: "publishing" }, { $set: { status: "scheduled" } });
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  // A single process runs Typographer: at startup, any draft in progress was interrupted.
   await articlesCollection().updateMany(
-    { status: "drafting", createdAt: { $lt: oneHourAgo } },
+    { status: "drafting" },
     { $set: { status: "failed", lastError: "Interrupted while drafting." } },
   );
 }

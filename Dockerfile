@@ -14,4 +14,5 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/dist ./dist
 COPY package.json ./
 USER node
+# Signals: compose sets `init: true`; with plain docker, use `docker run --init`.
 CMD ["node", "dist/index.js"]

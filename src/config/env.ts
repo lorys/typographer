@@ -12,6 +12,7 @@ export function requireEnv(name: string): string {
 }
 
 export const env = {
+  timezone: () => readEnv("TZ") ?? "UTC",
   mongoUri: () => requireEnv("MONGO_URI"),
   mongoDbName: () => readEnv("MONGO_DB_NAME") ?? "typographer",
   anthropicModel: () => readEnv("ANTHROPIC_MODEL") ?? "claude-opus-5-5",

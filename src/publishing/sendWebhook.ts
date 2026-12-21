@@ -14,6 +14,8 @@ export async function sendWebhook(url: string, secret: string, payload: WebhookP
       "Content-Type": "application/json",
       "User-Agent": "Typographer",
       "X-Typographer-Event": payload.event,
+      // Same value on every retry: receivers should dedupe on it.
+      "X-Typographer-Delivery": payload.article.id,
       "X-Typographer-Timestamp": timestamp,
       "X-Typographer-Signature": signPayload(secret, timestamp, body),
     },

@@ -7,8 +7,7 @@ services:
     depends_on:
       - mongo
     restart: unless-stopped
-    stdin_open: true
-    tty: true
+    init: true
 
   mongo:
     image: mongo:8

@@ -28,13 +28,14 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 
 ## Key behaviours
 
-- First run with no profile starts the setup. A TTY is required, otherwise the process exits with a hint.
+- First run with no profile starts the setup when a TTY is available.
 - API keys: env (`ANTHROPIC_KEY`, `OPENAI_KEY`) always wins over keys stored in the `settings` collection.
 - Article status: `drafting → scheduled → publishing → published | failed | cancelled`.
 - Schedule slots are claimed atomically (`profiles.lastRunSlot`). Slots missed while the process was down are not caught up.
 - Articles are published 2h after drafting. A webhook succeeds on a 2xx. On failure it retries every 15 min, up to 10 attempts.
-- Webhook headers: `X-Typographer-Timestamp`, and `X-Typographer-Signature = sha256=HMAC(secret, "${timestamp}.${body}")`.
-- On startup, `publishing` articles go back to `scheduled`, and stale `drafting` articles (older than 1h) become `failed`.
+- Webhook headers: `X-Typographer-Delivery` (article id, stable across retries), `X-Typographer-Timestamp`, and `X-Typographer-Signature = sha256=HMAC(secret, "${timestamp}.${body}")`.
+- On startup, `publishing` articles go back to `scheduled` and `drafting` ones become `failed` (single process assumed).
+- Without a TTY and no profile, the process keeps running and waits for `--add-profile` (run via `docker compose run --rm typographer node dist/index.js --add-profile`).
 
 ## Coding rules
 

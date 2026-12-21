@@ -6,6 +6,8 @@ export const countProfiles = () => profilesCollection().countDocuments();
 
 export const listProfiles = () => profilesCollection().find().toArray();
 
+export const findProfileById = (id: ObjectId) => profilesCollection().findOne({ _id: id });
+
 export const findProfileByName = (name: string) => profilesCollection().findOne({ name });
 
 export async function insertProfile(profile: Profile): Promise<void> {

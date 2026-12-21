@@ -11,6 +11,13 @@ export interface TextRequest {
   maxTokens?: number;
 }
 
+/** Guards against empty or truncated model answers. */
+export function assertCompleteAnswer(text: string, truncated: boolean): string {
+  if (truncated) throw new Error("Model answer was cut off (max tokens reached).");
+  if (!text) throw new Error("Model returned an empty answer.");
+  return text;
+}
+
 export interface TextGenerator {
   generateText(request: TextRequest): Promise<string>;
 }

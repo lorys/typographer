@@ -1,7 +1,7 @@
 import { checkbox, number } from "@inquirer/prompts";
+import { env } from "../config/env.js";
 import type { WeeklySchedule } from "../db/types.js";
-
-const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+import { DAY_NAMES } from "../utils/time.js";
 
 export async function askSchedule(): Promise<WeeklySchedule> {
   const days = await checkbox({
@@ -10,7 +10,7 @@ export async function askSchedule(): Promise<WeeklySchedule> {
     required: true,
   });
   const hour = await number({
-    message: `At what hour (0-23, timezone: ${process.env.TZ ?? "UTC"})?`,
+    message: `At what hour (0-23, timezone: ${env.timezone()})?`,
     min: 0,
     max: 23,
     step: 1,
