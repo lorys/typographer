@@ -8,6 +8,8 @@ export interface ApiKeys {
   openaiKey?: string;
 }
 
+export type RequiredApiKeys = Required<ApiKeys>;
+
 export async function getStoredApiKeys(): Promise<ApiKeys> {
   const doc = await settingsCollection().findOne({ _id: API_KEYS_ID });
   return { anthropicKey: doc?.anthropicKey, openaiKey: doc?.openaiKey };
@@ -26,4 +28,13 @@ export async function resolveApiKeys(): Promise<ApiKeys> {
     anthropicKey: readEnv("ANTHROPIC_KEY") ?? stored.anthropicKey,
     openaiKey: readEnv("OPENAI_KEY") ?? stored.openaiKey,
   };
+}
+
+/** Both providers are mandatory: Claude runs the editorial side, OpenAI writes and draws. */
+export async function requireApiKeys(): Promise<RequiredApiKeys> {
+  const { anthropicKey, openaiKey } = await resolveApiKeys();
+  if (!anthropicKey || !openaiKey) {
+    throw new Error("Both ANTHROPIC_KEY and OPENAI_KEY are required. Set them in the environment or run --add-profile.");
+  }
+  return { anthropicKey, openaiKey };
 }

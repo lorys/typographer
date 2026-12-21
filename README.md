@@ -20,7 +20,7 @@ Typographer is a headless Node.js process (no website, no UI) that runs in Docke
 
 - 🗂️ **Profiles.** Set up one profile per website, each with its own subject, style, schedule and webhook.
 - 🧑‍💼 **Three AI agents.** An editor-in-chief, a writer and a copy editor work together on every article.
-- 🧠 **Anthropic or OpenAI.** Each profile writes with Claude or GPT models. Cover images are optional and use OpenAI.
+- 🧠 **Claude and OpenAI together.** Claude (Haiku) decides what to write and reviews it. OpenAI (GPT-6 Luna) writes the articles and draws the optional cover images. Both default to each provider's cheapest models.
 - ⏰ **Scheduled.** Pick the days of the week and the hour.
 - 📬 **Email alerts (optional).** You get an email when an article is ready and another when it is published.
 - 🔏 **Signed webhooks.** Articles arrive as Markdown and HTML, signed with HMAC-SHA256, and failed deliveries are retried.
@@ -29,13 +29,13 @@ Typographer is a headless Node.js process (no website, no UI) that runs in Docke
 
 ```mermaid
 flowchart TD
-    S([⏰ Scheduled slot<br/>day + hour]) --> E[🧑‍💼 Editor-in-chief<br/>picks topic, angle, outline]
-    E --> W[✍️ Writer<br/>drafts the article]
-    W --> C{🔍 Copy editor<br/>reviews}
+    S([⏰ Scheduled slot<br/>day + hour]) --> E[🧑‍💼 Editor-in-chief · Claude<br/>picks topic, angle, outline]
+    E --> W[✍️ Writer · OpenAI<br/>drafts the article]
+    W --> C{🔍 Copy editor · Claude<br/>reviews}
     C -- "changes requested<br/>(max 3 rounds)" --> W
     C -- approved --> P[🔍 Copy editor<br/>final proofread]
     P --> M[🧑‍💼 Editor-in-chief<br/>title, summary, tags]
-    M --> I[🖼️ Cover image<br/>optional]
+    M --> I[🖼️ Cover image · OpenAI<br/>optional]
     I --> Q[(📅 Scheduled<br/>publish in 2h)]
     Q -. "📧 'About to publish' email" .-> U((You))
     Q -- "2 hours later" --> H[🌐 POST to your webhook]
@@ -45,9 +45,9 @@ flowchart TD
 ```
 
 1. Every minute the scheduler checks whether any profile has a writing slot due.
-2. The **editor-in-chief** reads the profile's subject and recent titles, then writes a brief.
-3. The **writer** drafts the article from that brief. The **copy editor** reviews it against the house style, and the two go back and forth for up to 3 rounds. The copy editor then does a final proofreading pass.
-4. The editor-in-chief writes the title, summary and tags. If images are enabled, it also writes a prompt for the cover image.
+2. The **editor-in-chief** (Claude) reads the profile's subject and recent titles, then writes a brief.
+3. The **writer** (OpenAI) drafts the article from that brief. The **copy editor** (Claude) reviews it against the house style, and the two go back and forth for up to 3 rounds. The copy editor then does a final proofreading pass.
+4. The editor-in-chief writes the title, summary and tags. If images are enabled, it also writes a prompt, and OpenAI draws the cover image.
 5. Publication is scheduled for **2 hours later**. If alerts are enabled, you get an email that says what the article is about and how to cancel it.
 6. When those 2 hours are up, the article is POSTed to your webhook. It counts as **published** once the webhook answers with a 2xx, and a second email confirms it.
 
@@ -86,14 +86,13 @@ At the end of setup, Typographer prints the profile's **webhook secret**. Keep i
 `--add-profile` (or the first run in an interactive terminal) asks for:
 
 1. **Profile name**, e.g. the website name. Each name must be unique.
-2. **API keys**, but only if `ANTHROPIC_KEY` / `OPENAI_KEY` are not in the environment or already stored. At least one is required. Setup shows the warning *"Make sure to have a spending limit on each api keys."*
-3. **Provider**, but only if both keys are available: Anthropic (Claude) or OpenAI.
-4. **Subject.** A full description of the subject and the goals of the articles.
-5. **Webhook URL** that will receive the articles.
-6. **Images.** Whether to generate a cover image for each article. This costs more and needs an OpenAI key.
-7. **Schedule.** One or more days of the week, plus an hour (0–23, in the container's `TZ`).
-8. **Email alerts.** Whether to get emails, and the address to send them to.
-9. **Style**: Scientific, Personal or Critic.
+2. **API keys**, but only if `ANTHROPIC_KEY` / `OPENAI_KEY` are not in the environment or already stored. **Both are required.** Setup shows the warning *"Make sure to have a spending limit on each api keys."*
+3. **Subject.** A full description of the subject and the goals of the articles.
+4. **Webhook URL** that will receive the articles.
+5. **Images.** Whether to generate a cover image for each article. This costs more.
+6. **Schedule.** One or more days of the week, plus an hour (0–23, in the container's `TZ`).
+7. **Email alerts.** Whether to get emails, and the address to send them to.
+8. **Style**: Scientific, Personal or Critic.
 
 ## Configuration
 
@@ -104,11 +103,12 @@ All settings are environment variables, usually set in `.env`:
 | `MONGO_URI` | ✅ | — | MongoDB connection string. Compose sets it to `mongodb://mongo:27017`. |
 | `MONGO_DB_NAME` | | `typographer` | Database name. |
 | `TZ` | | `UTC` | Timezone for schedules, e.g. `Europe/Paris`. |
-| `ANTHROPIC_KEY` | | — | Anthropic API key. If unset, setup asks for it and stores it in MongoDB. |
-| `OPENAI_KEY` | | — | OpenAI API key, also used for images. If unset, setup asks for it and stores it in MongoDB. |
-| `ANTHROPIC_MODEL` | | `claude-opus-5-5` | Claude model used for writing. |
-| `OPENAI_MODEL` | | `gpt-5.5` | OpenAI model used for writing. |
-| `OPENAI_IMAGE_MODEL` | | `gpt-image-2` | OpenAI model used for cover images. |
+| `ANTHROPIC_KEY` | ✅ | — | Anthropic API key (editor-in-chief and copy editor). If unset, setup asks for it and stores it in MongoDB. |
+| `OPENAI_KEY` | ✅ | — | OpenAI API key (writer and cover images). If unset, setup asks for it and stores it in MongoDB. |
+| `ANTHROPIC_MODEL` | | `claude-haiku-5-5` | Claude model for the editor-in-chief and the copy editor. |
+| `OPENAI_MODEL` | | `gpt-6-luna` | OpenAI model for the writer. |
+| `OPENAI_IMAGE_MODEL` | | `gpt-image-2.6-flare` | OpenAI model for cover images. |
+| `OPENAI_IMAGE_QUALITY` | | `low` | Cover image quality: `low`, `medium` or `high`. |
 | `SMTP_HOST` | for alerts | — | SMTP server. Emails are skipped unless both `SMTP_HOST` and `SMTP_FROM` are set. |
 | `SMTP_PORT` | | `587` | SMTP port. |
 | `SMTP_SECURE` | | `false` | Set to `true` for implicit TLS (usually port 465). |

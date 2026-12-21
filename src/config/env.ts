@@ -15,7 +15,8 @@ export const env = {
   timezone: () => readEnv("TZ") ?? "UTC",
   mongoUri: () => requireEnv("MONGO_URI"),
   mongoDbName: () => readEnv("MONGO_DB_NAME") ?? "typographer",
-  anthropicModel: () => readEnv("ANTHROPIC_MODEL") ?? "claude-opus-5-5",
-  openaiModel: () => readEnv("OPENAI_MODEL") ?? "gpt-5.5",
-  openaiImageModel: () => readEnv("OPENAI_IMAGE_MODEL") ?? "gpt-image-2",
+  anthropicModel: () => readEnv("ANTHROPIC_MODEL") ?? "claude-haiku-5-5",
+  openaiModel: () => readEnv("OPENAI_MODEL") ?? "gpt-6-luna",
+  openaiImageModel: () => readEnv("OPENAI_IMAGE_MODEL") ?? "gpt-image-2.6-flare",
+  openaiImageQuality: () => (readEnv("OPENAI_IMAGE_QUALITY") ?? "low") as "low" | "medium" | "high",
 };

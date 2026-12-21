@@ -2,13 +2,11 @@ import { randomBytes } from "node:crypto";
 import { confirm, input, select } from "@inquirer/prompts";
 import { findProfileByName, insertProfile } from "../db/profilesRepository.js";
 import type { ArticleStyle, Profile } from "../db/types.js";
-import type { LlmProvider } from "../llm/types.js";
 import { isEmail, isHttpUrl, required } from "../cli/validators.js";
 import { isMailerConfigured } from "../notifications/isMailerConfigured.js";
 import { askApiKeys } from "./askApiKeys.js";
 import { askSchedule, describeSchedule } from "./askSchedule.js";
 import { STYLE_DESCRIPTIONS } from "./styleChoices.js";
-import type { ApiKeys } from "../db/settingsRepository.js";
 
 async function askProfileName(): Promise<string> {
   return input({
@@ -20,24 +18,7 @@ async function askProfileName(): Promise<string> {
   });
 }
 
-async function askProvider(keys: ApiKeys): Promise<LlmProvider> {
-  if (keys.anthropicKey && keys.openaiKey) {
-    return select({
-      message: "Which provider should write the articles?",
-      choices: [
-        { name: "Anthropic (Claude)", value: "anthropic" as const },
-        { name: "OpenAI", value: "openai" as const },
-      ],
-    });
-  }
-  return keys.anthropicKey ? "anthropic" : "openai";
-}
-
-async function askWithImages(keys: ApiKeys): Promise<boolean> {
-  if (!keys.openaiKey) {
-    console.log("ℹ️  Image generation needs an OpenAI key: articles will be text only.");
-    return false;
-  }
+async function askWithImages(): Promise<boolean> {
   return confirm({ message: "Generate an image for each article? (costs more)", default: false });
 }
 
@@ -69,14 +50,13 @@ export async function runSetup(): Promise<void> {
   console.log("\n✒️  Typographer — new profile setup\n");
 
   const name = (await askProfileName()).trim();
-  const keys = await askApiKeys();
-  const provider = await askProvider(keys);
+  await askApiKeys();
   const subject = await input({
     message: "Describe the subject in full, along with the goals of these articles:",
     validate: required,
   });
   const webhookUrl = (await input({ message: "Webhook URL that will receive the articles:", validate: isHttpUrl })).trim();
-  const withImages = await askWithImages(keys);
+  const withImages = await askWithImages();
   const schedule = await askSchedule();
   const alertEmail = await askAlertEmail();
   const style = await askStyle();
@@ -90,7 +70,6 @@ export async function runSetup(): Promise<void> {
     schedule,
     alertEmail,
     style,
-    provider,
     createdAt: new Date(),
   };
   await insertProfile(profile);

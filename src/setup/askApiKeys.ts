@@ -1,26 +1,19 @@
 import { password } from "@inquirer/prompts";
-import { resolveApiKeys, storeApiKeys, type ApiKeys } from "../db/settingsRepository.js";
+import { required } from "../cli/validators.js";
+import { resolveApiKeys, storeApiKeys, type RequiredApiKeys } from "../db/settingsRepository.js";
 
-async function askOptionalKey(label: string): Promise<string | undefined> {
-  const value = await password({ message: `${label} API key (leave empty to skip):`, mask: "*" });
-  return value.trim() || undefined;
+async function askKey(label: string): Promise<string> {
+  return (await password({ message: `${label} API key:`, mask: "*", validate: required })).trim();
 }
 
-/** Asks for missing API keys (env or MongoDB), stores new ones, and returns the resolved keys. */
-export async function askApiKeys(): Promise<ApiKeys> {
+/** Asks for the missing API keys (both are mandatory), stores them, and returns the resolved keys. */
+export async function askApiKeys(): Promise<RequiredApiKeys> {
   const keys = await resolveApiKeys();
-  if (keys.anthropicKey && keys.openaiKey) return keys;
+  if (keys.anthropicKey && keys.openaiKey) return { anthropicKey: keys.anthropicKey, openaiKey: keys.openaiKey };
 
   console.warn("\n⚠️  Make sure to have a spending limit on each api keys.\n");
-
-  while (true) {
-    const newKeys: ApiKeys = {
-      anthropicKey: keys.anthropicKey ? undefined : await askOptionalKey("Anthropic"),
-      openaiKey: keys.openaiKey ? undefined : await askOptionalKey("OpenAI"),
-    };
-    await storeApiKeys(newKeys);
-    const merged = { anthropicKey: keys.anthropicKey ?? newKeys.anthropicKey, openaiKey: keys.openaiKey ?? newKeys.openaiKey };
-    if (merged.anthropicKey || merged.openaiKey) return merged;
-    console.log("At least one API key (Anthropic or OpenAI) is required.");
-  }
+  const anthropicKey = keys.anthropicKey ?? (await askKey("Anthropic (Claude decides what to write)"));
+  const openaiKey = keys.openaiKey ?? (await askKey("OpenAI (writes the articles and images)"));
+  await storeApiKeys({ anthropicKey, openaiKey });
+  return { anthropicKey, openaiKey };
 }

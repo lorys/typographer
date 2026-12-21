@@ -18,7 +18,7 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 | `db/` | Mongo client, collections and indexes, types, one repository per collection |
 | `cli/` | Argument parsing and prompt validators |
 | `setup/` | Interactive profile setup (one file per question group) |
-| `llm/` | Provider-agnostic `TextGenerator` (Anthropic and OpenAI), `generateJson` (zod plus one retry), image generation (OpenAI only) |
+| `llm/` | `TextGenerator` for Anthropic and OpenAI, `createAgentGenerators` (which model plays which agent), `generateJson` (zod plus one retry), image generation |
 | `agents/` | Prompts and calls for the editor-in-chief, writer and copy editor, plus the shared style guide |
 | `pipeline/` | `runEditorialMeeting` (agent conversation) and `writeArticle` (persist, image, schedule, notify) |
 | `publishing/` | Webhook payload, HMAC signature, HTTP send, publish/retry logic |
@@ -29,6 +29,7 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 ## Key behaviours
 
 - First run with no profile starts the setup when a TTY is available.
+- Both providers are mandatory. Claude (default `claude-haiku-5-5`) is the editor-in-chief and the copy editor. OpenAI (default `gpt-6-luna`, images `gpt-image-2.6-flare` at low quality) is the writer and draws the images. Defaults are the cheapest models of each provider.
 - API keys: env (`ANTHROPIC_KEY`, `OPENAI_KEY`) always wins over keys stored in the `settings` collection.
 - Article status: `drafting → scheduled → publishing → published | failed | cancelled`.
 - Schedule slots are claimed atomically (`profiles.lastRunSlot`). Slots missed while the process was down are not caught up.

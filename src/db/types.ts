@@ -1,5 +1,4 @@
 import type { ObjectId } from "mongodb";
-import type { LlmProvider } from "../llm/types.js";
 
 export type ArticleStyle = "scientific" | "personal" | "critic";
 
@@ -20,7 +19,6 @@ export interface Profile {
   schedule: WeeklySchedule;
   alertEmail?: string;
   style: ArticleStyle;
-  provider: LlmProvider;
   /** Last schedule slot already handled, e.g. "2026-12-21T09". */
   lastRunSlot?: string;
   createdAt: Date;

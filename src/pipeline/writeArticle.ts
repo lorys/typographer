@@ -1,7 +1,7 @@
 import { createDraftArticle, findRecentTitles, updateArticle } from "../db/articlesRepository.js";
-import { resolveApiKeys } from "../db/settingsRepository.js";
+import { requireApiKeys } from "../db/settingsRepository.js";
 import type { Article, ArticleImage, Profile } from "../db/types.js";
-import { createTextGenerator } from "../llm/createTextGenerator.js";
+import { createAgentGenerators } from "../llm/createAgentGenerators.js";
 import { generateImage } from "../llm/imageGenerator.js";
 import { aboutToPublishMessage, writingFailedMessage } from "../notifications/messages.js";
 import { notifyProfile } from "../notifications/notifyProfile.js";
@@ -13,8 +13,7 @@ import { runEditorialMeeting } from "./runEditorialMeeting.js";
 
 export const PUBLISH_DELAY_MS = 2 * HOUR_MS;
 
-async function createCoverImage(openaiKey: string | undefined, prompt: string, alt: string): Promise<ArticleImage | null> {
-  if (!openaiKey) return null;
+async function createCoverImage(openaiKey: string, prompt: string, alt: string): Promise<ArticleImage | null> {
   try {
     return { ...(await generateImage(openaiKey, prompt)), alt };
   } catch (error) {
@@ -29,10 +28,9 @@ export async function writeArticle(profile: Profile): Promise<void> {
   logger.info(`[${profile.name}] Editorial meeting started (article ${articleId}).`);
 
   try {
-    const keys = await resolveApiKeys();
-    const generator = createTextGenerator(profile.provider, keys);
+    const keys = await requireApiKeys();
     const recentTitles = await findRecentTitles(profile._id!);
-    const result = await runEditorialMeeting(generator, profile, recentTitles);
+    const result = await runEditorialMeeting(createAgentGenerators(keys), profile, recentTitles);
 
     const image = profile.withImages
       ? await createCoverImage(keys.openaiKey, result.metadata.imagePrompt, result.metadata.imageAlt)

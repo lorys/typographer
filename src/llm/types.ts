@@ -1,5 +1,3 @@
-export type LlmProvider = "anthropic" | "openai";
-
 export interface ChatMessage {
   role: "user" | "assistant";
   content: string;

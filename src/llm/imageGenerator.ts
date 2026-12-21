@@ -6,13 +6,14 @@ export interface GeneratedImage {
   mimeType: string;
 }
 
-/** Generates a single cover image with OpenAI (the only provider here offering image generation). */
+/** Generates a single cover image with OpenAI. */
 export async function generateImage(apiKey: string, prompt: string): Promise<GeneratedImage> {
   const client = new OpenAI({ apiKey });
   const response = await client.images.generate({
     model: env.openaiImageModel(),
     prompt,
     size: "1536x1024",
+    quality: env.openaiImageQuality(),
     output_format: "webp",
     output_compression: 80,
     n: 1,
