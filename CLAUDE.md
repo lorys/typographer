@@ -1,0 +1,45 @@
+# CLAUDE.md
+
+Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that writes articles with three LLM agents and POSTs them to a webhook per profile. There is no website.
+
+## Commands
+
+- `npm run build`: compile to `dist/`
+- `npm run typecheck`: type-check only
+- `npm run dev`: run from sources with tsx (needs `MONGO_URI`)
+- `node dist/index.js --add-profile`: interactive setup of a new profile
+- `node dist/index.js --cancel <articleId>`: cancel a scheduled article
+
+## Layout (`src/`)
+
+| Folder | Responsibility |
+|---|---|
+| `config/` | Reading environment variables (`env.ts`) |
+| `db/` | Mongo client, collections and indexes, types, one repository per collection |
+| `cli/` | Argument parsing and prompt validators |
+| `setup/` | Interactive profile setup (one file per question group) |
+| `llm/` | Provider-agnostic `TextGenerator` (Anthropic and OpenAI), `generateJson` (zod plus one retry), image generation (OpenAI only) |
+| `agents/` | Prompts and calls for the editor-in-chief, writer and copy editor, plus the shared style guide |
+| `pipeline/` | `runEditorialMeeting` (agent conversation) and `writeArticle` (persist, image, schedule, notify) |
+| `publishing/` | Webhook payload, HMAC signature, HTTP send, publish/retry logic |
+| `notifications/` | SMTP email (nodemailer), message templates, `notifyProfile` (never throws) |
+| `scheduler/` | 1-minute non-overlapping loop: start due writing slots, publish due articles |
+| `utils/` | Small pure helpers: logger, slugify, JSON extraction, markdown, time |
+
+## Key behaviours
+
+- First run with no profile starts the setup. A TTY is required, otherwise the process exits with a hint.
+- API keys: env (`ANTHROPIC_KEY`, `OPENAI_KEY`) always wins over keys stored in the `settings` collection.
+- Article status: `drafting → scheduled → publishing → published | failed | cancelled`.
+- Schedule slots are claimed atomically (`profiles.lastRunSlot`). Slots missed while the process was down are not caught up.
+- Articles are published 2h after drafting. A webhook succeeds on a 2xx. On failure it retries every 15 min, up to 10 attempts.
+- Webhook headers: `X-Typographer-Timestamp`, and `X-Typographer-Signature = sha256=HMAC(secret, "${timestamp}.${body}")`.
+- On startup, `publishing` articles go back to `scheduled`, and stale `drafting` articles (older than 1h) become `failed`.
+
+## Coding rules
+
+- Single responsibility: small, well-named helpers, reused rather than duplicated. Keep the code simple.
+- ESM with `.js` import suffixes (NodeNext).
+- No tests (by project decision). Verify with `npm run typecheck`.
+- Do not run Docker. Only maintain the `Dockerfile` and `docker-compose.yml`.
+- Commit along the way.
