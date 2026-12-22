@@ -4,6 +4,9 @@ services:
     env_file: .env
     environment:
       MONGO_URI: mongodb://mongo:27017
+    # Lets the app reach a local LLM running on the host (built in on Docker Desktop, needed on Linux)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       - mongo
     restart: unless-stopped

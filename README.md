@@ -21,6 +21,7 @@ Typographer is a headless Node.js process (no website, no UI) that runs in Docke
 - 🗂️ **Profiles.** Set up one profile per website, each with its own subject, style, schedule and webhook.
 - 🧑‍💼 **Three AI agents.** An editor-in-chief, a writer and a copy editor work together on every article.
 - 🧠 **Claude and OpenAI together.** Claude (Haiku) decides what to write and reviews it. OpenAI (GPT-6 Luna) writes the articles and draws the optional cover images. Both default to each provider's cheapest models.
+- 🏠 **Or a local LLM.** One model on your own server (Ollama, LM Studio, llama.cpp, vLLM) plays all three agents, with no API key. Cover images are not available in this mode.
 - ⏰ **Scheduled.** Pick the days of the week and the hour.
 - 📬 **Email alerts (optional).** You get an email when an article is ready and another when it is published.
 - 🔏 **Signed webhooks.** Articles arrive as Markdown and HTML, signed with HMAC-SHA256, and failed deliveries are retried.
@@ -43,6 +44,8 @@ flowchart TD
     D -. "📧 'Published' email" .-> U
     H -- "error / timeout<br/>retry every 15 min, max 10 attempts" --> H
 ```
+
+The diagram and steps show the Claude + ChatGPT setup. With a local LLM, your model plays every agent and there is no cover image.
 
 1. Every minute the scheduler checks whether any profile has a writing slot due.
 2. The **editor-in-chief** (Claude) reads the profile's subject and recent titles, then writes a brief.
@@ -86,13 +89,14 @@ At the end of setup, Typographer prints the profile's **webhook secret**. Keep i
 `--add-profile` (or the first run in an interactive terminal) asks for:
 
 1. **Profile name**, e.g. the website name. Each name must be unique.
-2. **API keys**, but only if `ANTHROPIC_KEY` / `OPENAI_KEY` are not in the environment or already stored. **Both are required.** Setup shows the warning *"Make sure to have a spending limit on each api keys."*
-3. **Subject.** A full description of the subject and the goals of the articles.
-4. **Webhook URL** that will receive the articles.
-5. **Images.** Whether to generate a cover image for each article. This costs more.
-6. **Schedule.** One or more days of the week, plus an hour (0–23, in the container's `TZ`).
-7. **Email alerts.** Whether to get emails, and the address to send them to.
-8. **Style**: Scientific, Personal or Critic.
+2. **Which AI to use**: Claude + ChatGPT, or a local LLM. It is asked once and applies to all profiles.
+3. For Claude + ChatGPT, the **API keys**, but only if `ANTHROPIC_KEY` / `OPENAI_KEY` are not in the environment or already stored. **Both are required.** Setup shows the warning *"Make sure to have a spending limit on each api keys."* For a local LLM, the **server URL** and **model name** instead.
+4. **Subject.** A full description of the subject and the goals of the articles.
+5. **Webhook URL** that will receive the articles.
+6. **Images** (not with a local LLM). Whether to generate a cover image for each article. This costs more.
+7. **Schedule.** One or more days of the week, plus an hour (0–23, in the container's `TZ`).
+8. **Email alerts.** Whether to get emails, and the address to send them to.
+9. **Style**: Scientific, Personal or Critic.
 
 ## Configuration
 
@@ -103,8 +107,12 @@ All settings are environment variables, usually set in `.env`:
 | `MONGO_URI` | ✅ | — | MongoDB connection string. Compose sets it to `mongodb://mongo:27017`. |
 | `MONGO_DB_NAME` | | `typographer` | Database name. |
 | `TZ` | | `UTC` | Timezone for schedules, e.g. `Europe/Paris`. |
-| `ANTHROPIC_KEY` | ✅ | — | Anthropic API key (editor-in-chief and copy editor). If unset, setup asks for it and stores it in MongoDB. |
-| `OPENAI_KEY` | ✅ | — | OpenAI API key (writer and cover images). If unset, setup asks for it and stores it in MongoDB. |
+| `LLM_PROVIDER` | | asked at setup | `cloud` (Claude + ChatGPT) or `local`. Wins over the choice made during setup. |
+| `LOCAL_LLM_URL` | with `local` | — | Base URL of an OpenAI-compatible server. If unset, setup asks for it. |
+| `LOCAL_LLM_MODEL` | with `local` | — | Model name on that server. If unset, setup asks for it. |
+| `LOCAL_LLM_KEY` | | — | API key for that server, if it needs one. |
+| `ANTHROPIC_KEY` | with `cloud` | — | Anthropic API key (editor-in-chief and copy editor). If unset, setup asks for it and stores it in MongoDB. |
+| `OPENAI_KEY` | with `cloud` | — | OpenAI API key (writer and cover images). If unset, setup asks for it and stores it in MongoDB. |
 | `ANTHROPIC_MODEL` | | `claude-haiku-5-5` | Claude model for the editor-in-chief and the copy editor. |
 | `OPENAI_MODEL` | | `gpt-6-luna` | OpenAI model for the writer. |
 | `OPENAI_IMAGE_MODEL` | | `gpt-image-2.6-flare` | OpenAI model for cover images. |
@@ -115,6 +123,13 @@ All settings are environment variables, usually set in `.env`:
 | `SMTP_USER` | | — | SMTP username. Leave empty if your server needs no authentication. |
 | `SMTP_PASS` | | — | SMTP password. Required when `SMTP_USER` is set. |
 | `SMTP_FROM` | for alerts | — | Sender address. |
+
+### Using a local LLM
+
+- **URL.** Give the OpenAI-compatible base URL, e.g. `http://host.docker.internal:11434/v1` for Ollama. Inside Docker, `localhost` is the container itself, not your machine. On Linux, the server must also accept connections from Docker (for Ollama, set `OLLAMA_HOST=0.0.0.0` and keep the port firewalled from the outside).
+- **Context window.** Set it on the server to hold the whole conversation: a brief, a full draft and its rewrite. 16k tokens or more is a good start. Some servers default to much less and silently cut the prompt.
+- **Speed.** Requests are sent one at a time, and each answer can take up to an hour.
+- **Switching later.** Set `LLM_PROVIDER` (and the variables that provider needs) and restart. Profiles with images enabled get articles without images while the provider is `local`.
 
 ## CLI
 
@@ -256,7 +271,7 @@ src/
 ├── db/              # Mongo client, collections, types, one repository per collection
 ├── cli/             # Argument parsing and prompt validators
 ├── setup/           # Interactive profile setup
-├── llm/             # Anthropic and OpenAI text generators, JSON helper, image generation
+├── llm/             # Anthropic, OpenAI and local text generators, JSON helper, image generation
 ├── agents/          # Editor-in-chief, writer, copy editor and the style guide
 ├── pipeline/        # Editorial meeting and article writing
 ├── publishing/      # Webhook payload, HMAC signature, delivery and retries

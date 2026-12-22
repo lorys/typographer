@@ -14,11 +14,11 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 
 | Folder | Responsibility |
 |---|---|
-| `config/` | Reading environment variables (`env.ts`) |
+| `config/` | Reading environment variables (`env.ts`), LLM config types (`llmConfig.ts`) |
 | `db/` | Mongo client, collections and indexes, types, one repository per collection |
 | `cli/` | Argument parsing and prompt validators |
 | `setup/` | Interactive profile setup (one file per question group) |
-| `llm/` | `TextGenerator` for Anthropic and OpenAI, `createAgentGenerators` (which model plays which agent), `generateJson` (zod plus one retry), image generation |
+| `llm/` | `TextGenerator` for Anthropic, OpenAI and local servers, `createAgentGenerators` (which model plays which agent), `generateJson` (zod plus one retry), image generation |
 | `agents/` | Prompts and calls for the editor-in-chief, writer and copy editor, plus the shared style guide |
 | `pipeline/` | `runEditorialMeeting` (agent conversation) and `writeArticle` (persist, image, schedule, notify) |
 | `publishing/` | Webhook payload, HMAC signature, HTTP send, publish/retry logic |
@@ -29,7 +29,9 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 ## Key behaviours
 
 - First run with no profile starts the setup when a TTY is available.
-- Both providers are mandatory. Claude (default `claude-haiku-5-5`) is the editor-in-chief and the copy editor. OpenAI (default `gpt-6-luna`, images `gpt-image-2.6-flare` at low quality) is the writer and draws the images. Defaults are the cheapest models of each provider.
+- LLM provider: `cloud` (Claude + OpenAI) or `local`, chosen once at setup for all profiles and stored in `settings`; `LLM_PROVIDER` wins. Never chosen means `cloud`. Only `createAgentGenerators` maps providers to agents.
+- `local`: any OpenAI-compatible server (`LOCAL_LLM_URL`, `LOCAL_LLM_MODEL`), one model for every agent, streamed, one request at a time, no images.
+- `cloud`: both API keys are mandatory. Claude (default `claude-haiku-5-5`) is the editor-in-chief and the copy editor. OpenAI (default `gpt-6-luna`, images `gpt-image-2.6-flare` at low quality) is the writer and draws the images. Defaults are the cheapest models of each provider.
 - API keys: env (`ANTHROPIC_KEY`, `OPENAI_KEY`) always wins over keys stored in the `settings` collection.
 - Article status: `drafting → scheduled → publishing → published | failed | cancelled`.
 - Schedule slots are claimed atomically (`profiles.lastRunSlot`). Slots missed while the process was down are not caught up.
