@@ -1,18 +1,28 @@
-import type { RequiredApiKeys } from "../db/settingsRepository.js";
+import type { LlmConfig } from "../config/llmConfig.js";
 import { createAnthropicGenerator } from "./anthropicGenerator.js";
+import { createOpenAiImageGenerator } from "./imageGenerator.js";
+import { createLocalGenerator } from "./localGenerator.js";
 import { createOpenAiGenerator } from "./openaiGenerator.js";
-import type { TextGenerator } from "./types.js";
+import type { ImageGenerator, TextGenerator } from "./types.js";
 
 export interface AgentGenerators {
-  /** Claude decides what to write: brief, review, proofreading, metadata. */
+  /** Decides what to write: brief, review, proofreading, metadata. */
   editorial: TextGenerator;
-  /** OpenAI writes the articles. */
+  /** Writes the articles. */
   writing: TextGenerator;
+  /** Draws the cover images. Missing when the provider cannot draw. */
+  images?: ImageGenerator;
 }
 
-export function createAgentGenerators(keys: RequiredApiKeys): AgentGenerators {
+/** The only place that knows which provider plays which agent. */
+export function createAgentGenerators(config: LlmConfig): AgentGenerators {
+  if (config.provider === "local") {
+    const generator = createLocalGenerator(config);
+    return { editorial: generator, writing: generator };
+  }
   return {
-    editorial: createAnthropicGenerator(keys.anthropicKey),
-    writing: createOpenAiGenerator(keys.openaiKey),
+    editorial: createAnthropicGenerator(config.anthropicKey),
+    writing: createOpenAiGenerator(config.openaiKey),
+    images: createOpenAiImageGenerator(config.openaiKey),
   };
 }

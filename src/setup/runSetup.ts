@@ -4,7 +4,7 @@ import { findProfileByName, insertProfile } from "../db/profilesRepository.js";
 import type { ArticleStyle, Profile } from "../db/types.js";
 import { isEmail, isHttpUrl, required } from "../cli/validators.js";
 import { isMailerConfigured } from "../notifications/isMailerConfigured.js";
-import { askApiKeys } from "./askApiKeys.js";
+import { askLlm } from "./askLlm.js";
 import { askSchedule, describeSchedule } from "./askSchedule.js";
 import { STYLE_DESCRIPTIONS } from "./styleChoices.js";
 
@@ -50,13 +50,14 @@ export async function runSetup(): Promise<void> {
   console.log("\n✒️  Typographer — new profile setup\n");
 
   const name = (await askProfileName()).trim();
-  await askApiKeys();
+  const provider = await askLlm();
   const subject = await input({
     message: "Describe the subject in full, along with the goals of these articles:",
     validate: required,
   });
   const webhookUrl = (await input({ message: "Webhook URL that will receive the articles:", validate: isHttpUrl })).trim();
-  const withImages = await askWithImages();
+  // Local LLMs cannot draw.
+  const withImages = provider === "cloud" && (await askWithImages());
   const schedule = await askSchedule();
   const alertEmail = await askAlertEmail();
   const style = await askStyle();
