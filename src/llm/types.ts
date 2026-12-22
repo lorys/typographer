@@ -19,3 +19,12 @@ export function assertCompleteAnswer(text: string, truncated: boolean): string {
 export interface TextGenerator {
   generateText(request: TextRequest): Promise<string>;
 }
+
+export interface GeneratedImage {
+  base64: string;
+  mimeType: string;
+}
+
+export interface ImageGenerator {
+  generateImage(prompt: string): Promise<GeneratedImage>;
+}

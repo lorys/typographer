@@ -1,8 +1,8 @@
 import { createDraftArticle, findRecentTitles, updateArticle } from "../db/articlesRepository.js";
-import { requireApiKeys } from "../db/settingsRepository.js";
+import { requireLlmConfig } from "../db/settingsRepository.js";
 import type { Article, ArticleImage, Profile } from "../db/types.js";
 import { createAgentGenerators } from "../llm/createAgentGenerators.js";
-import { generateImage } from "../llm/imageGenerator.js";
+import type { ImageGenerator } from "../llm/types.js";
 import { aboutToPublishMessage, writingFailedMessage } from "../notifications/messages.js";
 import { notifyProfile } from "../notifications/notifyProfile.js";
 import { logger } from "../utils/logger.js";
@@ -13,9 +13,9 @@ import { runEditorialMeeting } from "./runEditorialMeeting.js";
 
 export const PUBLISH_DELAY_MS = 2 * HOUR_MS;
 
-async function createCoverImage(openaiKey: string, prompt: string, alt: string): Promise<ArticleImage | null> {
+async function createCoverImage(images: ImageGenerator, prompt: string, alt: string): Promise<ArticleImage | null> {
   try {
-    return { ...(await generateImage(openaiKey, prompt)), alt };
+    return { ...(await images.generateImage(prompt)), alt };
   } catch (error) {
     logger.error("Image generation failed, publishing without image", error);
     return null;
@@ -28,12 +28,12 @@ export async function writeArticle(profile: Profile): Promise<void> {
   logger.info(`[${profile.name}] Editorial meeting started (article ${articleId}).`);
 
   try {
-    const keys = await requireApiKeys();
+    const generators = createAgentGenerators(await requireLlmConfig());
     const recentTitles = await findRecentTitles(profile._id!);
-    const result = await runEditorialMeeting(createAgentGenerators(keys), profile, recentTitles);
+    const result = await runEditorialMeeting(generators, profile, recentTitles);
 
-    const image = profile.withImages
-      ? await createCoverImage(keys.openaiKey, result.metadata.imagePrompt, result.metadata.imageAlt)
+    const image = profile.withImages && generators.images
+      ? await createCoverImage(generators.images, result.metadata.imagePrompt, result.metadata.imageAlt)
       : null;
     const markdown = stripLeadingTitle(result.markdown);
     const publishAt = addMs(new Date(), PUBLISH_DELAY_MS);

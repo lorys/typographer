@@ -17,7 +17,7 @@ export interface EditorialResult {
 
 /**
  * Editor-in-chief sets the brief, writer drafts, copy editor reviews until approval (or max rounds).
- * Claude plays the editor-in-chief and the copy editor; OpenAI plays the writer.
+ * `editorial` plays the editor-in-chief and the copy editor; `writing` plays the writer.
  */
 export async function runEditorialMeeting(
   { editorial, writing }: AgentGenerators,

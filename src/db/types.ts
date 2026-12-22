@@ -1,4 +1,5 @@
 import type { ObjectId } from "mongodb";
+import type { LlmProvider } from "../config/llmConfig.js";
 
 export type ArticleStyle = "scientific" | "personal" | "critic";
 
@@ -67,4 +68,7 @@ export interface SettingsDocument {
   _id: string;
   anthropicKey?: string;
   openaiKey?: string;
+  provider?: LlmProvider;
+  localUrl?: string;
+  localModel?: string;
 }
