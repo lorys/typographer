@@ -64,12 +64,12 @@ The diagram and steps show the Claude + ChatGPT setup. With a local LLM, your mo
 
 ## Quick start
 
-You need Docker with Compose.
+You need Docker with Compose, and a MongoDB instance that the container can reach.
 
 ```bash
 git clone https://github.com/lorys/typographer.git
 cd typographer
-cp .env.example .env        # then edit it (see Configuration)
+cp .env.example .env        # then set MONGO_URI and the rest (see Configuration)
 
 # Create your first profile (interactive)
 docker compose run --rm typographer node dist/index.js --add-profile
@@ -78,7 +78,7 @@ docker compose run --rm typographer node dist/index.js --add-profile
 docker compose up -d
 ```
 
-The `docker-compose.yml` file starts the app and a `mongo:8` container with a persistent volume. It also sets `MONGO_URI` to `mongodb://mongo:27017` for you.
+The `docker-compose.yml` file starts only the app. MongoDB is not included: point `MONGO_URI` at your own instance. Inside Docker, `localhost` is the container itself, so use `host.docker.internal` for a MongoDB running on your machine. On Linux, that MongoDB must also accept connections from Docker.
 
 > If the process starts without a terminal and has no profile yet, it keeps running and waits. A profile you add later with `--add-profile` is picked up within a minute.
 
@@ -104,7 +104,7 @@ All settings are environment variables, usually set in `.env`:
 
 | Variable | Required | Default | Description |
 |---|---|---|---|
-| `MONGO_URI` | ✅ | — | MongoDB connection string. Compose sets it to `mongodb://mongo:27017`. |
+| `MONGO_URI` | ✅ | — | Connection string of your own MongoDB, e.g. `mongodb://host.docker.internal:27017`. |
 | `MONGO_DB_NAME` | | `typographer` | Database name. |
 | `TZ` | | `UTC` | Timezone for schedules, e.g. `Europe/Paris`. |
 | `LLM_PROVIDER` | | asked at setup | `cloud` (Claude + ChatGPT) or `local`. Wins over the choice made during setup. |
@@ -243,7 +243,7 @@ On startup, articles left in `publishing` go back to `scheduled`, and articles l
 ## Security notes
 
 - ⚠️ **Make sure to have a spending limit on each api keys.** Typographer calls paid APIs on a schedule without anyone watching.
-- 🔑 API keys entered during setup are stored in MongoDB **in plaintext**, in the `settings` collection. **Never expose your MongoDB instance** to the internet. The provided compose file publishes no Mongo port.
+- 🔑 API keys entered during setup are stored in MongoDB **in plaintext**, in the `settings` collection. **Never expose your MongoDB instance** to the internet.
 - 🥇 **Environment variables win.** If `ANTHROPIC_KEY` or `OPENAI_KEY` is set, it is used instead of any key stored in MongoDB.
 - 🔏 Verify `X-Typographer-Signature` on every request, and treat `article.html` as untrusted.
 

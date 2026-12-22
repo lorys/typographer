@@ -46,4 +46,5 @@ Typographer is a Node.js + TypeScript + MongoDB process (run in Docker) that wri
 - ESM with `.js` import suffixes (NodeNext).
 - No tests (by project decision). Verify with `npm run typecheck`.
 - Do not run Docker. Only maintain the `Dockerfile` and `docker-compose.yml`.
+- MongoDB is provided by the user through `MONGO_URI`. Do not add a Mongo container to the compose file.
 - Commit along the way.
